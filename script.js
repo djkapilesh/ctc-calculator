@@ -104,17 +104,14 @@ function computeNewRegimeTax(grossAnnual) {
     [Infinity, 0.30],
   ];
 
-  let tax   = 0;
+  let tax       = 0;
   let remaining = taxable;
-  let lower = 0;
 
   for (const [width, rate] of slabs) {
     if (remaining <= 0) break;
-    const lower_bound_new = lower;
     const slab_size = Math.min(remaining, width);
     tax += slab_size * rate;
     remaining -= slab_size;
-    lower += width;
   }
 
   // 87A Rebate: if taxable ≤ 12,00,000
@@ -179,9 +176,13 @@ function computeOldRegimeTax(grossAnnual, components) {
 /**
  * Main compute function — returns full salary breakdown object
  */
+// Maximum reasonable CTC: ₹50 Crore / year
+const MAX_CTC = 500_000_000;
+
 function computeSalary() {
   let ctcYearly = state.ctc;
   if (state.period === 'monthly') ctcYearly = state.ctc * 12;
+  ctcYearly = Math.min(ctcYearly, MAX_CTC);
 
   // ── Split CTC into Gross + Employer EPF ──
   // Employer EPF = 12% of Basic = 12% × 40% of Gross = 4.8% of Gross
@@ -320,6 +321,12 @@ function renderExpenseChart(expenses) {
   const data   = [expenses.rent, expenses.food, expenses.transport, expenses.subs, expenses.misc];
   const colors = ['#2563EB', '#10B981', '#F59E0B', '#8B5CF6', '#64748B'];
 
+  // Guard: Chart.js renders incorrectly when all values are zero
+  if (data.every(v => v === 0)) {
+    if (expenseChartInstance) { expenseChartInstance.destroy(); expenseChartInstance = null; }
+    return;
+  }
+
   if (expenseChartInstance) expenseChartInstance.destroy();
 
   expenseChartInstance = new Chart(ctx, {
@@ -390,11 +397,12 @@ function renderResults(r) {
   rows.forEach(row => {
     const tr = document.createElement('tr');
     if (row.cls) tr.className = row.cls;
-    tr.innerHTML = `
-      <td>${row.label}</td>
-      <td>${fmt(row.monthly)}</td>
-      <td>${fmt(row.yearly)}</td>
-    `;
+    // Build cells via DOM (avoids any innerHTML injection risk)
+    [row.label, fmt(row.monthly), fmt(row.yearly)].forEach(txt => {
+      const td = document.createElement('td');
+      td.textContent = txt;
+      tr.appendChild(td);
+    });
     tbody.appendChild(tr);
   });
 
@@ -404,6 +412,10 @@ function renderResults(r) {
   resultsSection.classList.remove('hidden');
   realitySection.classList.remove('hidden');
   ctaSection.classList.remove('hidden');
+  const midCta = $('midCtaBar');
+  if (midCta) midCta.classList.remove('hidden');
+  // Add body padding so sticky bar never covers content
+  document.body.classList.add('results-ready');
 
   // Update Reality Check income
   $('rc_income').textContent = fmt(r.netMonthly);
@@ -420,21 +432,22 @@ function renderResults(r) {
 
 calculateBtn.addEventListener('click', () => {
   const raw = parseFloat(ctcInput.value);
-  if (!raw || raw <= 0) {
-    ctcInput.style.border = '2px solid var(--red)';
+  const wrap = ctcInput.closest('.input-wrap');
+  if (!raw || raw <= 0 || !isFinite(raw)) {
+    wrap.classList.add('input-wrap--error');
     ctcInput.focus();
     return;
   }
-  ctcInput.closest('.input-wrap').style.borderColor = '';
+  wrap.classList.remove('input-wrap--error');
 
-  state.ctc = raw;
+  state.ctc = Math.min(raw, MAX_CTC);
   const r = computeSalary();
   state.result = r;
   renderResults(r);
 });
 
 ctcInput.addEventListener('input', () => {
-  ctcInput.closest('.input-wrap').style.borderColor = '';
+  ctcInput.closest('.input-wrap').classList.remove('input-wrap--error');
 });
 ctcInput.addEventListener('keydown', e => {
   if (e.key === 'Enter') calculateBtn.click();
@@ -497,25 +510,48 @@ function updateRealityCheck() {
   if (savingsPct < 10)       fillEl.classList.add('danger');
   else if (savingsPct < 20)  fillEl.classList.add('warning');
 
-  // Warning message
+  // Savings value colour: red when negative, green otherwise
+  const savingsEl = $('rc_savings');
+  savingsEl.classList.toggle('reality-result__val--negative', savings < 0);
+
+  // Warning message (hardcoded strings — no user data interpolated into HTML)
   const warnEl = $('savingsWarning');
   warnEl.className = 'savings-warning';
-  if (savingsPct < 10) {
+  if (savings < 0) {
     warnEl.className += ' savings-warning--danger';
-    warnEl.innerHTML  = '🚨 <strong>At this rate, you\'re living paycheck to paycheck.</strong> Almost nothing is going toward your future.';
+    warnEl.textContent = '🚨 Your expenses exceed your take-home. You are going into debt every month. Act now.';
+  } else if (savingsPct < 10) {
+    warnEl.className += ' savings-warning--danger';
+    warnEl.textContent = '🚨 At this rate, you are living paycheck to paycheck. Almost nothing is going toward your future.';
   } else if (savingsPct < 20) {
     warnEl.className += ' savings-warning--warning';
-    warnEl.innerHTML  = '⚠️ <strong>You are saving very little.</strong> This is why you feel broke — even a decent salary disappears fast.';
+    warnEl.textContent = '⚠️ You are saving very little. This is exactly why you feel broke — even a decent salary disappears fast.';
   } else {
     warnEl.className += ' savings-warning--good';
-    warnEl.innerHTML  = '✅ <strong>Good discipline!</strong> Saving ' + savingsPct + '% of your income puts you ahead of most. Keep growing it.';
+    warnEl.textContent = '✅ Good discipline! Saving ' + savingsPct + '% of income puts you ahead of most Indians. Keep growing it.';
   }
 
-  // Emotional Hook
+  // Emotional Hook — safe: fmt() returns ₹ + digits only
   const hookText = $('hookText');
   if (income > 0) {
-    hookText.innerHTML = `You earn <strong>${fmt(income)}</strong> every month.<br>
-      But after expenses, you're left with only <strong>${fmt(Math.max(0, savings))}</strong>.`;
+    const earnSpan  = document.createElement('strong');
+    earnSpan.textContent = fmt(income);
+    const leftSpan  = document.createElement('strong');
+    leftSpan.textContent = savings >= 0 ? fmt(savings) : '₹0';
+
+    hookText.innerHTML = '';
+    hookText.append('You earn ', earnSpan, ' every month.');
+
+    const br = document.createElement('br');
+    hookText.appendChild(br);
+
+    if (savings < 0) {
+      hookText.append('Your expenses are ', document.createElement('strong'));
+      hookText.lastChild.textContent = fmt(Math.abs(savings));
+      hookText.append(' MORE than your income.');
+    } else {
+      hookText.append('But after expenses, you are left with only ', leftSpan, '.');
+    }
   }
 
   // Expense pie chart (only if visible)
@@ -536,11 +572,41 @@ const observer = new IntersectionObserver(entries => {
 observer.observe($('inputCard'));
 
 // ══════════════════════════════════════════════════════════════════════════
-//  DOWNLOAD PDF (jsPDF)
+//  LAZY SCRIPT LOADER
 // ══════════════════════════════════════════════════════════════════════════
 
-$('downloadPdfBtn').addEventListener('click', () => {
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    // Avoid double-loading
+    if (window.jspdf) { resolve(); return; }
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload  = resolve;
+    s.onerror = () => reject(new Error('Script load failed: ' + src));
+    document.head.appendChild(s);
+  });
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+//  DOWNLOAD PDF (jsPDF — lazy loaded)
+// ══════════════════════════════════════════════════════════════════════════
+
+$('downloadPdfBtn').addEventListener('click', async () => {
   if (!state.result) return;
+  const btn = $('downloadPdfBtn');
+  const origLabel = btn.textContent;
+  btn.textContent = '⌛ Generating PDF…';
+  btn.disabled = true;
+  try {
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  } catch {
+    btn.textContent = origLabel;
+    btn.disabled = false;
+    alert('Could not load PDF library. Please check your internet connection.');
+    return;
+  }
+  btn.textContent = origLabel;
+  btn.disabled = false;
   const r = state.result;
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
