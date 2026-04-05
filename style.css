@@ -103,6 +103,7 @@ li { margin-bottom: .35rem; }
 .header-brand {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 18px;
 }
 .header-brand__icon {
