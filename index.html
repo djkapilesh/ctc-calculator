@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CTC Reality Calculator — Find Your Real Take-Home Salary in India</title>
+  <meta name="description" content="Calculate your actual take-home salary from CTC in India. See tax deductions, EPF, and find out where your salary really goes. Free CTC calculator 2025-26." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ───────────────────── STICKY CTA BAR ───────────────────── -->
+  <div class="sticky-cta" id="stickyCta">
+    <span class="sticky-cta__text">Stop guessing where your money goes.</span>
+    <a href="#" class="btn btn--sm btn--white">Track Automatically →</a>
+  </div>
+
+  <!-- ───────────────────── HEADER ───────────────────── -->
+  <header class="site-header">
+    <div class="container">
+      <div class="header-brand">
+        <span class="header-brand__icon">₹</span>
+        <div>
+          <h1 class="header-brand__title">CTC Reality Calculator</h1>
+          <p class="header-brand__sub">Find out what you <em>actually</em> take home — and where the rest disappears.</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ───────────────────── MAIN ───────────────────── -->
+  <main class="container main-grid">
+
+    <!-- ── INPUT CARD ── -->
+    <section class="card" id="inputCard">
+      <h2 class="card__title">Enter Your CTC</h2>
+
+      <!-- CTC Period Toggle -->
+      <div class="field-group">
+        <label class="field-label">CTC Period</label>
+        <div class="toggle-group" id="periodToggle">
+          <button class="toggle-btn toggle-btn--active" data-value="yearly">Yearly</button>
+          <button class="toggle-btn" data-value="monthly">Monthly</button>
+        </div>
+      </div>
+
+      <!-- CTC Amount -->
+      <div class="field-group">
+        <label class="field-label" for="ctcInput">CTC Amount (₹)</label>
+        <div class="input-wrap">
+          <span class="input-prefix">₹</span>
+          <input type="number" id="ctcInput" class="input-field" placeholder="e.g. 1200000" min="0" />
+        </div>
+      </div>
+
+      <!-- Tax Regime Toggle -->
+      <div class="field-group">
+        <label class="field-label">Tax Regime <span class="badge badge--blue">FY 2025-26</span></label>
+        <div class="toggle-group" id="regimeToggle">
+          <button class="toggle-btn toggle-btn--active" data-value="new">New Regime</button>
+          <button class="toggle-btn" data-value="old">Old Regime</button>
+        </div>
+      </div>
+
+      <!-- Advanced Settings -->
+      <div class="accordion" id="advancedAccordion">
+        <button class="accordion__trigger" id="advancedTrigger" aria-expanded="false" aria-controls="advancedPanel">
+          <span>Advanced Settings</span>
+          <span class="accordion__chevron">▾</span>
+        </button>
+        <div class="accordion__panel" id="advancedPanel" aria-hidden="true">
+          <p class="accordion__note">Percentages are of Gross Salary. Basic is fixed at 40%. Remaining goes to Special Allowance.</p>
+
+          <!-- HRA -->
+          <div class="slider-field">
+            <div class="slider-field__header">
+              <label class="slider-field__label">HRA</label>
+              <div class="slider-field__input-wrap">
+                <input type="number" id="hraVal" class="slider-num" value="20" min="0" max="50" /> <span class="slider-unit">%</span>
+              </div>
+            </div>
+            <input type="range" id="hraSlider" class="slider" min="0" max="50" value="20" />
+          </div>
+
+          <!-- DA -->
+          <div class="slider-field">
+            <div class="slider-field__header">
+              <label class="slider-field__label">DA (Dearness Allowance)</label>
+              <div class="slider-field__input-wrap">
+                <input type="number" id="daVal" class="slider-num" value="0" min="0" max="50" /> <span class="slider-unit">%</span>
+              </div>
+            </div>
+            <input type="range" id="daSlider" class="slider" min="0" max="50" value="0" />
+          </div>
+
+          <!-- LTA -->
+          <div class="slider-field">
+            <div class="slider-field__header">
+              <label class="slider-field__label">LTA (Leave Travel Allowance)</label>
+              <div class="slider-field__input-wrap">
+                <input type="number" id="ltaVal" class="slider-num" value="5" min="0" max="20" /> <span class="slider-unit">%</span>
+              </div>
+            </div>
+            <input type="range" id="ltaSlider" class="slider" min="0" max="20" value="5" />
+          </div>
+
+          <!-- Bonus -->
+          <div class="slider-field">
+            <div class="slider-field__header">
+              <label class="slider-field__label">Bonus</label>
+              <div class="slider-field__input-wrap">
+                <input type="number" id="bonusVal" class="slider-num" value="0" min="0" max="50" /> <span class="slider-unit">%</span>
+              </div>
+            </div>
+            <input type="range" id="bonusSlider" class="slider" min="0" max="50" value="0" />
+          </div>
+
+          <!-- Special Allowance (auto) -->
+          <div class="slider-field slider-field--readonly">
+            <div class="slider-field__header">
+              <label class="slider-field__label">Special Allowance <span class="badge badge--grey">Auto</span></label>
+              <div class="slider-field__input-wrap">
+                <span id="specialPct" class="slider-num-display">35</span> <span class="slider-unit">%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Calculate Button -->
+      <button class="btn btn--primary btn--full" id="calculateBtn">Calculate My Take-Home →</button>
+    </section>
+
+    <!-- ── RESULTS SECTION ── -->
+    <section class="results-section hidden" id="resultsSection">
+
+      <!-- Summary Cards Row -->
+      <div class="summary-cards" id="summaryCards">
+        <div class="summary-card summary-card--green">
+          <div class="summary-card__label">Net Monthly Take-Home</div>
+          <div class="summary-card__value" id="sc_netMonthly">—</div>
+        </div>
+        <div class="summary-card summary-card--blue">
+          <div class="summary-card__label">Net Yearly Take-Home</div>
+          <div class="summary-card__value" id="sc_netYearly">—</div>
+        </div>
+        <div class="summary-card summary-card--purple">
+          <div class="summary-card__label">Monthly Gross</div>
+          <div class="summary-card__value" id="sc_grossMonthly">—</div>
+        </div>
+        <div class="summary-card summary-card--red">
+          <div class="summary-card__label">Income Tax (Yearly)</div>
+          <div class="summary-card__value" id="sc_tax">—</div>
+        </div>
+        <div class="summary-card summary-card--amber">
+          <div class="summary-card__label">Employee EPF (Yearly)</div>
+          <div class="summary-card__value" id="sc_epf">—</div>
+        </div>
+      </div>
+
+      <!-- Pie Chart + Breakdown -->
+      <div class="chart-breakdown card">
+        <div class="chart-breakdown__chart">
+          <h3 class="card__title">Salary Composition</h3>
+          <div class="chart-wrap">
+            <canvas id="salaryChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-breakdown__table">
+          <h3 class="card__title">Monthly Breakdown</h3>
+          <table class="breakdown-table" id="breakdownTable">
+            <thead>
+              <tr><th>Component</th><th>Monthly (₹)</th><th>Yearly (₹)</th></tr>
+            </thead>
+            <tbody id="breakdownBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Bonus Buttons -->
+      <div class="bonus-btns">
+        <button class="btn btn--outline" id="downloadPdfBtn">⬇ Download Report (PDF)</button>
+        <button class="btn btn--outline" id="shareBtn">↗ Share Result</button>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ───────────────────── REALITY CHECK ───────────────────── -->
+  <section class="reality-section hidden container" id="realitySection">
+    <div class="reality-header">
+      <h2 class="reality-header__title">Where Does Your Salary Actually Go?</h2>
+      <p class="reality-header__sub">Adjust the sliders below to match your real monthly expenses.</p>
+    </div>
+
+    <div class="reality-grid">
+
+      <!-- Expense Inputs -->
+      <div class="card reality-inputs">
+        <div class="expense-slider" data-id="rent">
+          <div class="expense-slider__header">
+            <span class="expense-slider__icon">🏠</span>
+            <label class="expense-slider__label">Rent / EMI</label>
+            <div class="expense-slider__amount">
+              <span class="rupee-sym">₹</span>
+              <input type="number" id="exp_rent" class="expense-num" value="15000" min="0" />
+            </div>
+          </div>
+          <input type="range" id="exp_rent_slider" class="slider" min="0" max="80000" step="500" value="15000" />
+        </div>
+
+        <div class="expense-slider" data-id="food">
+          <div class="expense-slider__header">
+            <span class="expense-slider__icon">🍱</span>
+            <label class="expense-slider__label">Food &amp; Groceries</label>
+            <div class="expense-slider__amount">
+              <span class="rupee-sym">₹</span>
+              <input type="number" id="exp_food" class="expense-num" value="8000" min="0" />
+            </div>
+          </div>
+          <input type="range" id="exp_food_slider" class="slider" min="0" max="30000" step="500" value="8000" />
+        </div>
+
+        <div class="expense-slider" data-id="transport">
+          <div class="expense-slider__header">
+            <span class="expense-slider__icon">🚌</span>
+            <label class="expense-slider__label">Transport</label>
+            <div class="expense-slider__amount">
+              <span class="rupee-sym">₹</span>
+              <input type="number" id="exp_transport" class="expense-num" value="4000" min="0" />
+            </div>
+          </div>
+          <input type="range" id="exp_transport_slider" class="slider" min="0" max="20000" step="500" value="4000" />
+        </div>
+
+        <div class="expense-slider" data-id="subs">
+          <div class="expense-slider__header">
+            <span class="expense-slider__icon">📱</span>
+            <label class="expense-slider__label">Subscriptions &amp; Entertainment</label>
+            <div class="expense-slider__amount">
+              <span class="rupee-sym">₹</span>
+              <input type="number" id="exp_subs" class="expense-num" value="2000" min="0" />
+            </div>
+          </div>
+          <input type="range" id="exp_subs_slider" class="slider" min="0" max="10000" step="100" value="2000" />
+        </div>
+
+        <div class="expense-slider" data-id="misc">
+          <div class="expense-slider__header">
+            <span class="expense-slider__icon">🛒</span>
+            <label class="expense-slider__label">Miscellaneous</label>
+            <div class="expense-slider__amount">
+              <span class="rupee-sym">₹</span>
+              <input type="number" id="exp_misc" class="expense-num" value="5000" min="0" />
+            </div>
+          </div>
+          <input type="range" id="exp_misc_slider" class="slider" min="0" max="30000" step="500" value="5000" />
+        </div>
+      </div>
+
+      <!-- Savings Result -->
+      <div class="card reality-result">
+        <div class="reality-result__row">
+          <span class="reality-result__label">Monthly Take-Home</span>
+          <span class="reality-result__val reality-result__val--income" id="rc_income">₹0</span>
+        </div>
+        <div class="reality-result__row">
+          <span class="reality-result__label">Total Expenses</span>
+          <span class="reality-result__val reality-result__val--expense" id="rc_expenses">₹0</span>
+        </div>
+        <hr class="divider" />
+        <div class="reality-result__row reality-result__row--big">
+          <span class="reality-result__label">Monthly Savings</span>
+          <span class="reality-result__val reality-result__val--savings" id="rc_savings">₹0</span>
+        </div>
+
+        <!-- Savings Bar -->
+        <div class="savings-bar-wrap">
+          <div class="savings-bar-track">
+            <div class="savings-bar-fill" id="savingsBarFill" style="width:0%"></div>
+          </div>
+          <div class="savings-bar-labels">
+            <span id="savingsPct" class="savings-pct">0%</span>
+            <span class="savings-pct-label">of income saved</span>
+          </div>
+        </div>
+
+        <!-- Warning / Status -->
+        <div class="savings-warning" id="savingsWarning"></div>
+
+        <!-- Expense Pie -->
+        <div class="expense-chart-wrap">
+          <canvas id="expenseChart"></canvas>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── EMOTIONAL HOOK ── -->
+    <div class="emotional-hook" id="emotionalHook">
+      <div class="emotional-hook__inner">
+        <p class="emotional-hook__text" id="hookText">
+          <!-- Filled by JS -->
+        </p>
+        <p class="emotional-hook__question">Where is the rest going?</p>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ───────────────────── CTA SECTION ───────────────────── -->
+  <section class="cta-section hidden" id="ctaSection">
+    <div class="container">
+      <div class="cta-card">
+        <div class="cta-card__badge">Built for India 🇮🇳</div>
+        <h2 class="cta-card__title">Stop Guessing.<br />Start Tracking Automatically.</h2>
+        <p class="cta-card__text">PocketRupee tracks your expenses automatically in real-time — no manual entry needed. See exactly where every rupee goes, instantly.</p>
+        <ul class="cta-card__bullets">
+          <li>✅ Zero manual entry — auto-import from bank SMS</li>
+          <li>✅ Real-time expense categories</li>
+          <li>✅ Monthly savings goals &amp; alerts</li>
+          <li>✅ 100% private &amp; secure</li>
+        </ul>
+        <a href="#" class="btn btn--cta">Track My Expenses Automatically →</a>
+        <p class="cta-card__fine">Free to start · No credit card needed</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────── SEO CONTENT ───────────────────── -->
+  <section class="seo-section container">
+    <div class="seo-grid">
+
+      <article class="seo-card">
+        <h2 class="seo-card__title">What is CTC? (Cost to Company)</h2>
+        <p>CTC stands for <strong>Cost to Company</strong> — the total amount your employer spends on you annually. It's NOT what you receive in your bank account.</p>
+        <p>CTC includes your basic salary, HRA, allowances, employer's EPF contribution, gratuity, medical insurance, and sometimes even your office lunch. Many of these never hit your bank — they're either deducted (tax, EPF) or are non-cash benefits.</p>
+        <p><strong>CTC ≠ Gross Salary ≠ Net Salary (Take-Home).</strong> Each one is smaller than the last.</p>
+      </article>
+
+      <article class="seo-card">
+        <h2 class="seo-card__title">Why Is Your Take-Home Lower Than Expected?</h2>
+        <p>Your salary goes through several layers of deductions before reaching your account:</p>
+        <ul>
+          <li><strong>Income Tax</strong> — The biggest deduction, especially above ₹12 LPA.</li>
+          <li><strong>Employee EPF (12% of Basic)</strong> — Mandatory retirement savings. You won't see this until you withdraw.</li>
+          <li><strong>Professional Tax</strong> — A small state-level tax (₹200/month in most states).</li>
+          <li><strong>Employer EPF (also 12% of Basic)</strong> — This is included in your CTC but you don't get it as salary.</li>
+        </ul>
+        <p>A ₹12 LPA CTC can result in a take-home of around ₹80,000–₹90,000/month — not the ₹1,00,000 many people expect.</p>
+      </article>
+
+      <article class="seo-card">
+        <h2 class="seo-card__title">Why Do People Feel Broke Despite Earning Well?</h2>
+        <p>This is one of the most common feelings among salaried professionals in Indian cities — and it's not about how much you earn. It's about how much quietly disappears.</p>
+        <p>After rent (₹15,000+), food (₹8,000+), transport, EMIs, subscriptions, and weekend spending, a ₹70,000/month earner might be left with under ₹10,000 — less than 15% of income.</p>
+        <p>The problem isn't the salary. It's <strong>expense blindness</strong> — you don't see where small spends add up. A ₹299 subscription here, a ₹500 Swiggy order there — over a month, it's thousands gone without a trace.</p>
+        <p>Real financial freedom starts with awareness, not income.</p>
+      </article>
+
+      <article class="seo-card">
+        <h2 class="seo-card__title">Why Tracking Expenses Changes Everything</h2>
+        <p>Studies show that people who track their spending save <strong>20–30% more</strong> within just 3 months — not because they earn more, but because awareness alone changes behavior.</p>
+        <p>When you see that you spent ₹4,200 on food delivery last month, you naturally cut back. When you notice three forgotten subscriptions totaling ₹1,500/month, you cancel them.</p>
+        <p>The goal isn't to deprive yourself. It's to make conscious choices. Every rupee you track is a rupee you control.</p>
+        <p>Start small — even tracking for one week changes how you see money.</p>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ───────────────────── FOOTER ───────────────────── -->
+  <footer class="site-footer">
+    <div class="container">
+      <p>© 2026 CTC Reality Calculator · Built for Indian salaried professionals · <a href="#">Privacy Policy</a></p>
+      <p class="site-footer__disclaimer">Note: Tax calculations are approximate and for educational purposes only. Consult a CA for precise tax planning. Tax slabs as per FY 2025-26.</p>
+    </div>
+  </footer>
+
+  <!-- ───────────────────── SCRIPTS ───────────────────── -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="script.js"></script>
+
+</body>
+</html>
